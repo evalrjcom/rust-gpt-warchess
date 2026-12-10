@@ -38,12 +38,12 @@ jobs:
       - name: Measure hint latency
         run: cargo test --release --locked benchmark_hints -- --ignored --nocapture
       - if: github.event_name != 'pull_request'
-        run: cp target/release/rust-grok-warchess rust-grok-warchess-linux-x86_64
+        run: cp target/release/rust-grok-warchess rust-gpt-warchess-linux-x86_64
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
           name: linux-x86_64
-          path: rust-grok-warchess-linux-x86_64
+          path: rust-gpt-warchess-linux-x86_64
           if-no-files-found: error
 
   windows:
@@ -74,12 +74,12 @@ jobs:
             echo "The Windows executable imports a toolchain or FLTK DLL."
             exit 1
           fi
-          cp "$binary" rust-grok-warchess-windows-x86_64.exe
+          cp "$binary" rust-gpt-warchess-windows-x86_64.exe
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
           name: windows-x86_64
-          path: rust-grok-warchess-windows-x86_64.exe
+          path: rust-gpt-warchess-windows-x86_64.exe
           if-no-files-found: error
 
   publish:
@@ -99,7 +99,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          assets=(release/rust-grok-warchess-linux-x86_64 release/rust-grok-warchess-windows-x86_64.exe)
+          assets=(release/rust-gpt-warchess-linux-x86_64 release/rust-gpt-warchess-windows-x86_64.exe)
           if existing=$(gh release view "$TAG" --json assets --jq '.assets[].name'); then
             # A retry fills in missing files without deleting working downloads.
             for asset in "${assets[@]}"; do

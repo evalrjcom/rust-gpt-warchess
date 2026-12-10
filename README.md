@@ -39,7 +39,7 @@ The benchmark reports median and 95th-percentile hint latency for the starting p
 
 ## Releases
 
-Pull requests run Linux and Windows builds and tests. Pushing a `v*` tag also attaches two x86-64 executables to its GitHub Release. Both link the bundled FLTK archives statically. The Windows executable uses Windows system DLLs and bundles the MinGW runtime. The Linux executable uses the host's glibc, X11, Pango and Cairo libraries and runs under X11 or XWayland. Mark the Linux download executable with `chmod +x rust-grok-warchess-linux-x86_64`.
+Pull requests run Linux and Windows builds and tests. Pushing a `v*` tag also attaches two x86-64 executables to its GitHub Release. Both link the bundled FLTK archives statically. The Windows executable uses Windows system DLLs and bundles the MinGW runtime. The Linux executable uses the host's glibc, X11, Pango and Cairo libraries and runs under X11 or XWayland. Mark the Linux download executable with `chmod +x rust-gpt-warchess-linux-x86_64`.
 
 ## Piece artwork
 
