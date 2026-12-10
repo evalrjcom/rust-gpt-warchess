@@ -1,0 +1,100 @@
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install X11 development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxext-dev libxinerama-dev libxcursor-dev \
+            libxrender-dev libxfixes-dev libxft-dev libfontconfig1-dev libpango1.0-dev libcairo2-dev
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Measure hint latency
+        run: cargo test --release --locked benchmark_hints -- --ignored --nocapture
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: cp target/release/rust-grok-warchess rust-grok-warchess-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: linux-x86_64
+          path: rust-grok-warchess-linux-x86_64
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          update: true
+          install: mingw-w64-x86_64-gcc
+      - name: Test and build Windows executable
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cargo test --locked --target x86_64-pc-windows-gnu
+          cargo build --release --locked --target x86_64-pc-windows-gnu
+          binary=target/x86_64-pc-windows-gnu/release/rust-grok-warchess.exe
+          imports=$(x86_64-w64-mingw32-objdump -p "$binary")
+          if grep -Eiq 'DLL Name: (libgcc|libstdc\+\+|libwinpthread|cfltk|fltk)' <<< "$imports"; then
+            echo "The Windows executable imports a toolchain or FLTK DLL."
+            exit 1
+          fi
+          cp "$binary" rust-grok-warchess-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: windows-x86_64
+          path: rust-grok-warchess-windows-x86_64.exe
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Attach both executables
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          assets=(release/rust-grok-warchess-linux-x86_64 release/rust-grok-warchess-windows-x86_64.exe)
+          if existing=$(gh release view "$TAG" --json assets --jq '.assets[].name'); then
+            # A retry fills in missing files without deleting working downloads.
+            for asset in "${assets[@]}"; do
+              if ! grep -Fxq -- "${asset##*/}" <<< "$existing"; then
+                gh release upload "$TAG" "$asset"
+              fi
+            done
+          else
+            gh release create "$TAG" "${assets[@]}" --verify-tag --generate-notes
+          fi
