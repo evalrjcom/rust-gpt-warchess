@@ -61,7 +61,7 @@ jobs:
           msystem: MINGW64
           path-type: inherit
           update: true
-          install: mingw-w64-x86_64-gcc
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
       - name: Test and build Windows executable
         shell: msys2 {0}
         run: |
@@ -69,7 +69,7 @@ jobs:
           cargo test --locked --target x86_64-pc-windows-gnu
           cargo build --release --locked --target x86_64-pc-windows-gnu
           binary=target/x86_64-pc-windows-gnu/release/rust-grok-warchess.exe
-          imports=$(x86_64-w64-mingw32-objdump -p "$binary")
+          imports=$(/mingw64/bin/objdump.exe -p "$binary")
           if grep -Eiq 'DLL Name: (libgcc|libstdc\+\+|libwinpthread|cfltk|fltk)' <<< "$imports"; then
             echo "The Windows executable imports a toolchain or FLTK DLL."
             exit 1
